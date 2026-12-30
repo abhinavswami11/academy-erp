@@ -6,7 +6,11 @@ import PageHeader from "../../../components/ui/PageHeader";
 import StudentFilters from "../components/StudentFilters";
 import StudentForm from "../components/StudentForm";
 import StudentTable from "../components/StudentTable";
-import { createStudent, getStudents } from "../services/student.service";
+import {
+  createStudent,
+  deleteStudent,
+  getStudents,
+} from "../services/student.service";
 
 import type {
   CreateStudentInput,
@@ -101,6 +105,36 @@ export default function StudentsPage() {
     }
   };
 
+  const handleDeleteStudent = async (
+    student: Student,
+  ) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${student.fullName}? This will also remove their fees, payments, attendance, turf bookings, and hostel allocation.`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await deleteStudent(student.id);
+      setStudents((current) =>
+        current.filter(
+          (item) =>
+            item.id !== student.id,
+        ),
+      );
+    } catch (err) {
+      console.error(
+        "Failed to delete student:",
+        err,
+      );
+      window.alert(
+        "Failed to delete student.",
+      );
+    }
+  };
+
   return (
     <div>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -147,7 +181,10 @@ export default function StudentsPage() {
             />
           </div>
 
-          <StudentTable students={filteredStudents} />
+          <StudentTable
+            students={filteredStudents}
+            onDelete={handleDeleteStudent}
+          />
         </>
       )}
 

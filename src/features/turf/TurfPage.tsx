@@ -114,7 +114,7 @@ export default function TurfPage() {
 
       if (!booking) {
         window.alert(
-          "This turf slot is already booked. Please select another slot.",
+          "This turf time overlaps an existing booking. Please choose another time.",
         );
 
         return;

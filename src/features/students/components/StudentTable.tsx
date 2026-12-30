@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Eye } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
 import type { Student, StudentStatus } from "../types/student.types";
@@ -7,6 +7,7 @@ import { formatCurrency } from "../utils/formatters";
 
 interface StudentTableProps {
   students: Student[];
+  onDelete: (student: Student) => void;
 }
 
 const statusStyles: Record<StudentStatus, string> = {
@@ -15,7 +16,10 @@ const statusStyles: Record<StudentStatus, string> = {
   left: "bg-slate-100 text-slate-600",
 };
 
-export default function StudentTable({ students }: StudentTableProps) {
+export default function StudentTable({
+  students,
+  onDelete,
+}: StudentTableProps) {
   const navigate = useNavigate();
 
   if (students.length === 0) {
@@ -79,17 +83,30 @@ export default function StudentTable({ students }: StudentTableProps) {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <Button
-                    variant="ghost"
-                    className="min-h-9 px-2 py-1"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      navigate(`/students/${student.id}`);
-                    }}
-                  >
-                    <Eye className="h-4 w-4" />
-                    View
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      className="min-h-9 px-2 py-1"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        navigate(`/students/${student.id}`);
+                      }}
+                    >
+                      <Eye className="h-4 w-4" />
+                      View
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="min-h-9 px-2 py-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDelete(student);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}

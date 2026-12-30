@@ -7,9 +7,12 @@ import FeeSummaryCards from "../components/FeeSummaryCards";
 import FeeFilters from "../components/FeeFilters";
 import FeeTable from "../components/FeeTable";
 import CollectPaymentForm from "../components/CollectPaymentForm";
+import PendingFeeForm from "../components/PendingFeeForm";
+import type { CreatePendingFeeInput } from "../components/PendingFeeForm";
 
 import {
   ensureCurrentMonthFees,
+  createPendingFee,
   getFees,
   getPayments,
   recordPayment,
@@ -32,6 +35,8 @@ export default function FeesPage() {
     useState<FeeStatus | "all">("all");
 
   const [isPaymentFormOpen, setIsPaymentFormOpen] =
+    useState(false);
+  const [isPendingFeeFormOpen, setIsPendingFeeFormOpen] =
     useState(false);
 
   const [paymentFee, setPaymentFee] =
@@ -194,6 +199,46 @@ export default function FeesPage() {
     setIsPaymentFormOpen(true);
   }
 
+  async function handleCreatePendingFee(
+    input: CreatePendingFeeInput,
+  ) {
+    const student =
+      await getStudents().then((students) =>
+        students.find(
+          (item) => item.id === input.studentId,
+        ),
+      );
+
+    if (!student) {
+      window.alert("Student could not be found.");
+      return;
+    }
+
+    try {
+      await createPendingFee({
+        studentId: student.id,
+        studentName: student.fullName,
+        month: input.month,
+        year: input.year,
+        amountDue: input.amountDue,
+        amountPaid: 0,
+        status: "pending",
+        source: "manual",
+        description: input.description,
+      });
+
+      setFees(await getFees());
+      setIsPendingFeeFormOpen(false);
+      window.alert("Pending fee added successfully.");
+    } catch (err) {
+      console.error(
+        "Failed to create pending fee:",
+        err,
+      );
+      window.alert("Failed to add pending fee.");
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -232,12 +277,21 @@ export default function FeesPage() {
           description="Track student fees, payments, and outstanding balances."
         />
 
-        <Button
-          onClick={openPaymentForm}
-          className="shrink-0 self-start"
-        >
-          Collect Payment
-        </Button>
+        <div className="flex shrink-0 self-start gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              setIsPendingFeeFormOpen(true)
+            }
+          >
+            Add Pending Fee
+          </Button>
+          <Button
+            onClick={openPaymentForm}
+          >
+            Collect Payment
+          </Button>
+        </div>
       </div>
 
       <FeeSummaryCards fees={fees} />
@@ -264,6 +318,15 @@ export default function FeesPage() {
             setIsPaymentFormOpen(false);
             setPaymentFee(null);
           }}
+        />
+      )}
+
+      {isPendingFeeFormOpen && (
+        <PendingFeeForm
+          onSubmit={handleCreatePendingFee}
+          onCancel={() =>
+            setIsPendingFeeFormOpen(false)
+          }
         />
       )}
     </div>

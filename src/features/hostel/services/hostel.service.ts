@@ -36,6 +36,15 @@ export function vacateStudent(
   );
 }
 
+export function removeStudentAllocation(
+  studentId: string,
+): void {
+  allocations = allocations.filter(
+    (allocation) =>
+      allocation.studentId !== studentId,
+  );
+}
+
 // export function getOccupiedBeds(): number {
 //   return allocations.filter(
 //     (allocation) => allocation.status === "occupied",

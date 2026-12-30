@@ -92,6 +92,11 @@ export default function FeeTable({
                     <p className="font-medium text-slate-900">
                       {fee.studentName}
                     </p>
+                    {fee.description && (
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {fee.description}
+                      </p>
+                    )}
                   </td>
 
                   <td className="px-5 py-4 text-sm text-slate-600">

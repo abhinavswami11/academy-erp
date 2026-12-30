@@ -85,13 +85,16 @@ import {
     startTime: string,
     endTime: string,
   ): Promise<boolean> {
+    if (endTime <= startTime) {
+      return false;
+    }
+
     const bookings =
       await getBookingsByDate(date);
   
-    return !bookings.some(
-      (booking) =>
-        booking.startTime === startTime &&
-        booking.endTime === endTime,
+    return !bookings.some((booking) =>
+      startTime < booking.endTime &&
+      endTime > booking.startTime,
     );
   }
   

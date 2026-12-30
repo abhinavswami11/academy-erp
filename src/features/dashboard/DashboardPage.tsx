@@ -42,12 +42,31 @@ function getDuration(
   startTime: string,
   endTime: string,
 ): string {
-  const [startHour] = startTime.split(":").map(Number);
-  const [endHour] = endTime.split(":").map(Number);
+  const [startHour, startMinute] =
+    startTime.split(":").map(Number);
+  const [endHour, endMinute] =
+    endTime.split(":").map(Number);
 
-  const hours = endHour - startHour;
+  const durationMinutes =
+    (endHour * 60 + endMinute) -
+    (startHour * 60 + startMinute);
 
-  return hours === 1 ? "1 hr" : `${hours} hrs`;
+  if (durationMinutes <= 0) {
+    return "0 mins";
+  }
+
+  const hours = Math.floor(durationMinutes / 60);
+  const minutes = durationMinutes % 60;
+
+  if (hours === 0) {
+    return `${minutes} mins`;
+  }
+
+  if (minutes === 0) {
+    return hours === 1 ? "1 hr" : `${hours} hrs`;
+  }
+
+  return `${hours} hr ${minutes} mins`;
 }
 
 const paymentStatusStyles: Record<

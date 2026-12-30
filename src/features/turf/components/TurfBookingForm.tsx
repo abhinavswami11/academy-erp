@@ -5,7 +5,6 @@ import { X } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import { getStudents } from "../../students/services/student.service";
 import type { Student } from "../../students/types/student.types";
-import { timeSlots } from "../data/mockBookings";
 import type {
   CreateBookingInput,
   PaymentMethod,
@@ -27,7 +26,8 @@ export default function TurfBookingForm({
   const [studentId, setStudentId] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
-  const [slot, setSlot] = useState(timeSlots[0]);
+  const [startTime, setStartTime] = useState("06:00");
+  const [endTime, setEndTime] = useState("07:00");
   const [amount, setAmount] = useState("500");
   const [paymentStatus, setPaymentStatus] =
     useState<PaymentStatus>("pending");
@@ -72,6 +72,16 @@ export default function TurfBookingForm({
       return;
     }
 
+    if (!startTime || !endTime) {
+      window.alert("Start and end times are required.");
+      return;
+    }
+
+    if (endTime <= startTime) {
+      window.alert("End time must be after start time.");
+      return;
+    }
+
     const numericAmount = Number(amount);
 
     if (!numericAmount || numericAmount <= 0) {
@@ -81,8 +91,8 @@ export default function TurfBookingForm({
 
     const booking: CreateBookingInput = {
       date,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
+      startTime,
+      endTime,
       customerName: customerName.trim(),
       phone: phone.trim(),
       studentId: studentId || undefined,
@@ -189,35 +199,38 @@ export default function TurfBookingForm({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Time Slot
-            </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Start Time *
+              </label>
 
-            <select
-              value={`${slot.startTime}-${slot.endTime}`}
-              onChange={(event) => {
-                const selected = timeSlots.find(
-                  (item) =>
-                    `${item.startTime}-${item.endTime}` ===
-                    event.target.value,
-                );
-
-                if (selected) {
-                  setSlot(selected);
+              <input
+                type="time"
+                required
+                value={startTime}
+                onChange={(event) =>
+                  setStartTime(event.target.value)
                 }
-              }}
-              className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"
-            >
-              {timeSlots.map((item) => (
-                <option
-                  key={`${item.startTime}-${item.endTime}`}
-                  value={`${item.startTime}-${item.endTime}`}
-                >
-                  {item.label}
-                </option>
-              ))}
-            </select>
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                End Time *
+              </label>
+
+              <input
+                type="time"
+                required
+                value={endTime}
+                onChange={(event) =>
+                  setEndTime(event.target.value)
+                }
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

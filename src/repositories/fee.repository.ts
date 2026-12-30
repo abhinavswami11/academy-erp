@@ -111,6 +111,21 @@ import {
       ...fee,
     };
   }
+
+  export async function createPendingFee(
+    fee: Omit<FeeRecord, "id">,
+  ): Promise<FeeRecord> {
+    const feeRef =
+      await addDoc(
+        feesCollection,
+        fee,
+      );
+
+    return {
+      id: feeRef.id,
+      ...fee,
+    };
+  }
   
   export async function createMonthlyFee(
     studentId: string,
@@ -149,6 +164,7 @@ import {
       amountDue: monthlyFee,
       amountPaid: 0,
       status: "pending",
+      source: "monthly",
     };
   
     await setDoc(feeRef, fee);

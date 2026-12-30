@@ -19,6 +19,8 @@ export interface FeeRecord {
   amountDue: number;
   amountPaid: number;
   status: FeeStatus;
+  source?: "monthly" | "manual";
+  description?: string;
 }
 
 export interface FeePayment {

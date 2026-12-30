@@ -1,5 +1,6 @@
 import {
   createFee as createFeeRepository,
+  createPendingFee as createPendingFeeRepository,
   createMonthlyFee as createMonthlyFeeRepository,
   createPayment as createPaymentRepository,
   getFeeById as getFeeByIdRepository,
@@ -52,6 +53,15 @@ export async function createFee(
   fee: Omit<FeeRecord, "id">,
 ): Promise<FeeRecord> {
   return createFeeRepository(fee);
+}
+
+export async function createPendingFee(
+  fee: Omit<FeeRecord, "id">,
+): Promise<FeeRecord> {
+  return createPendingFeeRepository({
+    ...fee,
+    source: "manual",
+  });
 }
 
 export async function createMonthlyFee(
@@ -153,9 +163,14 @@ export async function ensureCurrentMonthFees(
 
   const existingStudentIds =
     new Set(
-      currentMonthFees.map(
-        (fee) => fee.studentId,
-      ),
+      currentMonthFees
+        .filter(
+          (fee) =>
+            fee.source !== "manual",
+        )
+        .map(
+          (fee) => fee.studentId,
+        ),
     );
 
   const activeStudents =
@@ -175,7 +190,7 @@ export async function ensureCurrentMonthFees(
   if (
     missingStudents.length === 0
   ) {
-    return currentMonthFees;
+    return getFeesRepository();
   }
 
   const newFees =
@@ -192,8 +207,7 @@ export async function ensureCurrentMonthFees(
       ),
     );
 
-  return [
-    ...currentMonthFees,
-    ...newFees,
-  ];
+  await Promise.all(newFees);
+
+  return getFeesRepository();
 }
