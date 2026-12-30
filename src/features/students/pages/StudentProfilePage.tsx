@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+} from "lucide-react";
 
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
 import PageHeader from "../../../components/ui/PageHeader";
 import StudentProfile from "../components/StudentProfile";
 import {
-  deleteStudent,
+  archiveStudent,
   getStudentById,
+  updateStudent,
 } from "../services/student.service";
 
 import type { Student } from "../types/student.types";
@@ -19,6 +24,8 @@ export default function StudentProfilePage() {
 
   const [student, setStudent] = useState<Student | undefined>();
   const [isLoading, setIsLoading] = useState(true);
+  const [isUpdatingStatus, setIsUpdatingStatus] =
+    useState(false);
 
   useEffect(() => {
     async function loadStudent() {
@@ -86,28 +93,58 @@ export default function StudentProfilePage() {
     );
   }
 
-  const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${student.fullName}? This will also remove their fees, payments, attendance, turf bookings, and hostel allocation.`,
-    );
-
-    if (!confirmed) {
+  const handleArchiveToggle = async () => {
+    const shouldArchive = student.isArchived !== true;
+    if (
+      shouldArchive &&
+      !window.confirm(
+        `Archive ${student.fullName}? Their fees, payments, attendance, bookings, and other history will be kept.`,
+      )
+    ) {
       return;
     }
 
     try {
-      await deleteStudent(student.id);
-      navigate("/students", {
-        replace: true,
+      await archiveStudent(
+        student.id,
+        shouldArchive,
+      );
+      setStudent({
+        ...student,
+        isArchived: shouldArchive,
       });
     } catch (err) {
       console.error(
-        "Failed to delete student:",
+        "Failed to update student archive status:",
         err,
       );
       window.alert(
-        "Failed to delete student.",
+        "Failed to update student archive status.",
       );
+    }
+  };
+
+  const handleStatusChange = async (
+    status: Student["status"],
+  ) => {
+    if (!student || student.status === status) {
+      return;
+    }
+
+    try {
+      setIsUpdatingStatus(true);
+      await updateStudent(student.id, { status });
+      setStudent({ ...student, status });
+    } catch (err) {
+      console.error(
+        "Failed to update student status:",
+        err,
+      );
+      window.alert(
+        "Failed to update student status.",
+      );
+    } finally {
+      setIsUpdatingStatus(false);
     }
   };
 
@@ -125,18 +162,60 @@ export default function StudentProfilePage() {
 
         <Button
           variant="outline"
-          onClick={() => void handleDelete()}
-          className="border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+          onClick={() => void handleArchiveToggle()}
+          className="border-amber-200 text-amber-700 hover:border-amber-300 hover:bg-amber-50"
         >
-          <Trash2 className="h-4 w-4" />
-          Delete Student
+          {student.isArchived ? (
+            <>
+              <ArchiveRestore className="h-4 w-4" />
+              Restore Student
+            </>
+          ) : (
+            <>
+              <Archive className="h-4 w-4" />
+              Archive Student
+            </>
+          )}
         </Button>
       </div>
 
       <PageHeader
         title={student.fullName}
-        description="Student profile"
+        description={
+          student.isArchived
+            ? "Archived student profile — history is retained"
+            : "Student profile"
+        }
       />
+
+      <div className="mb-6 flex items-center gap-3">
+        <label
+          htmlFor="student-status"
+          className="text-sm font-medium text-slate-700"
+        >
+          Student status
+        </label>
+        <select
+          id="student-status"
+          value={student.status}
+          disabled={isUpdatingStatus}
+          onChange={(event) =>
+            void handleStatusChange(
+              event.target.value as Student["status"],
+            )
+          }
+          className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm capitalize text-slate-700 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+        >
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="left">Left</option>
+        </select>
+        {isUpdatingStatus && (
+          <span className="text-xs text-slate-500">
+            Saving...
+          </span>
+        )}
+      </div>
 
       <StudentProfile student={student} />
     </div>

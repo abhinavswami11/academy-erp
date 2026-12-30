@@ -51,30 +51,33 @@ export default function AccountsPage() {
   const [isSaving, setIsSaving] =
     useState(false);
 
-  async function loadTransactions() {
-    try {
-      setIsLoading(true);
-
-      const data =
-        await getTransactions();
-
-      setTransactions(data);
-    } catch (error) {
-      console.error(
-        "Failed to load transactions:",
-        error,
-      );
-
-      window.alert(
-        "Failed to load transactions.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
   useEffect(() => {
-    void loadTransactions();
+    let isMounted = true;
+
+    getTransactions()
+      .then((data) => {
+        if (isMounted) {
+          setTransactions(data);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(
+          "Failed to load transactions:",
+          error,
+        );
+        window.alert(
+          "Failed to load transactions.",
+        );
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const filteredTransactions =
@@ -369,20 +372,28 @@ export default function AccountsPage() {
                           </td>
 
                           <td className="px-5 py-4">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleDeleteTransaction(
-                                  transaction.id,
-                                )
-                              }
-                              disabled={
-                                isSaving
-                              }
-                              className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
-                            >
-                              Delete
-                            </button>
+                            {transaction.feePaymentId ||
+                            transaction.turfBookingId ? (
+                              <span
+                                className="text-xs text-slate-500"
+                                title="This income is linked to a payment or booking record."
+                              >
+                                Linked
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleDeleteTransaction(
+                                    transaction.id,
+                                  )
+                                }
+                                disabled={isSaving}
+                                className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+                              >
+                                Delete
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ),

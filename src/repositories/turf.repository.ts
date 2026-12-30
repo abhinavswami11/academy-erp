@@ -4,8 +4,8 @@ import {
     doc,
     getDoc,
     getDocs,
-    setDoc,
     updateDoc,
+    writeBatch,
   } from "firebase/firestore";
   
   import { db } from "../firebase/firestore";
@@ -18,6 +18,11 @@ import {
   const turfCollection = collection(
     db,
     "turfBookings",
+  );
+
+  const transactionsCollection = collection(
+    db,
+    "transactions",
   );
   
   export async function getBookings(): Promise<
@@ -140,10 +145,34 @@ import {
           notes: input.notes,
         };
   
-    await setDoc(
-      bookingRef,
-      bookingData,
-    );
+    const batch = writeBatch(db);
+    batch.set(bookingRef, bookingData);
+
+    if (
+      input.paymentStatus === "paid" ||
+      input.paymentStatus === "partial"
+    ) {
+      const transactionRef = doc(
+        transactionsCollection,
+      );
+      const amount =
+        input.paymentStatus === "paid"
+          ? input.amount
+          : Math.round(input.amount / 2);
+
+      batch.set(transactionRef, {
+        type: "income",
+        category: "Turf",
+        description: `Turf booking — ${input.customerName}`,
+        amount,
+        date: input.date,
+        paymentMethod: input.paymentMethod,
+        notes: input.notes,
+        turfBookingId: bookingRef.id,
+      });
+    }
+
+    await batch.commit();
   
     return {
       id: bookingRef.id,

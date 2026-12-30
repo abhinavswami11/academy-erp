@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Eye, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Eye } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
 import type { Student, StudentStatus } from "../types/student.types";
@@ -7,7 +7,13 @@ import { formatCurrency } from "../utils/formatters";
 
 interface StudentTableProps {
   students: Student[];
-  onDelete: (student: Student) => void;
+  onArchive: (student: Student) => void;
+  onRestore: (student: Student) => void;
+  onStatusChange: (
+    student: Student,
+    status: StudentStatus,
+  ) => void;
+  updatingStudentId: string | null;
 }
 
 const statusStyles: Record<StudentStatus, string> = {
@@ -18,7 +24,10 @@ const statusStyles: Record<StudentStatus, string> = {
 
 export default function StudentTable({
   students,
-  onDelete,
+  onArchive,
+  onRestore,
+  onStatusChange,
+  updatingStudentId,
 }: StudentTableProps) {
   const navigate = useNavigate();
 
@@ -76,11 +85,25 @@ export default function StudentTable({
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyles[student.status]}`}
+                  <select
+                    value={student.status}
+                    disabled={updatingStudentId === student.id}
+                    onClick={(event) =>
+                      event.stopPropagation()
+                    }
+                    onChange={(event) =>
+                      onStatusChange(
+                        student,
+                        event.target.value as StudentStatus,
+                      )
+                    }
+                    aria-label={`Change ${student.fullName}'s status`}
+                    className={`rounded-full border-0 px-2.5 py-1 text-xs font-medium capitalize focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60 ${statusStyles[student.status]}`}
                   >
-                    {student.status}
-                  </span>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="left">Left</option>
+                  </select>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
@@ -95,17 +118,31 @@ export default function StudentTable({
                       <Eye className="h-4 w-4" />
                       View
                     </Button>
-                    <Button
-                      variant="ghost"
-                      className="min-h-9 px-2 py-1 text-red-600 hover:bg-red-50 hover:text-red-700"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onDelete(student);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </Button>
+                    {student.isArchived ? (
+                      <Button
+                        variant="ghost"
+                        className="min-h-9 px-2 py-1"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onRestore(student);
+                        }}
+                      >
+                        <ArchiveRestore className="h-4 w-4" />
+                        Restore
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        className="min-h-9 px-2 py-1 text-amber-700 hover:bg-amber-50"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onArchive(student);
+                        }}
+                      >
+                        <Archive className="h-4 w-4" />
+                        Archive
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>

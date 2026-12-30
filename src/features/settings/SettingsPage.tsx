@@ -1,33 +1,65 @@
-import { useState } from "react";
-import { Save, Building2, Bell, Database } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Save, Building2, Bell } from "lucide-react";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
+import {
+  getAcademySettings,
+  saveAcademySettings,
+} from "./services/settings.service";
+import {
+  defaultAcademySettings,
+  type AcademySettings,
+} from "./types/settings.types";
 
 export default function SettingsPage() {
-  const [academyName, setAcademyName] = useState("AcademyERP");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [address, setAddress] = useState("");
+  const [settings, setSettings] = useState<AcademySettings>(
+    defaultAcademySettings,
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const [currency, setCurrency] = useState("INR");
-  const [academicYear, setAcademicYear] = useState("2026-27");
-  const [defaultFee, setDefaultFee] = useState("3000");
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const savedSettings = await getAcademySettings();
+        setSettings(savedSettings);
+        setHasLoaded(true);
+      } catch (loadError) {
+        console.error("Failed to load settings:", loadError);
+        setError("Failed to load settings.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
 
-  const [feeReminders, setFeeReminders] = useState(true);
-  const [attendanceReminders, setAttendanceReminders] = useState(true);
+    void loadSettings();
+  }, []);
 
-  function handleSave() {
-    window.alert("Settings saved successfully.");
+  function updateSetting<K extends keyof AcademySettings>(
+    key: K,
+    value: AcademySettings[K],
+  ) {
+    setSettings((current) => ({
+      ...current,
+      [key]: value,
+    }));
   }
 
-  function handleReset() {
-    const confirmed = window.confirm(
-      "Are you sure you want to reset demo data? This action cannot be undone."
-    );
-
-    if (confirmed) {
-      window.alert("Demo data reset functionality will be connected later.");
+  async function handleSave() {
+    try {
+      setIsSaving(true);
+      setError(null);
+      await saveAcademySettings(settings);
+      window.alert("Settings saved successfully.");
+    } catch (saveError) {
+      console.error("Failed to save settings:", saveError);
+      setError("Failed to save settings.");
+      window.alert("Failed to save settings.");
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -38,6 +70,22 @@ export default function SettingsPage() {
         description="Manage academy information and application preferences."
       />
 
+      {error && (
+        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {isLoading ? (
+        <Card className="mt-6 p-6 text-sm text-slate-500">
+          Loading settings...
+        </Card>
+      ) : !hasLoaded ? (
+        <Card className="mt-6 p-6 text-sm text-red-700">
+          Settings could not be loaded. Saving is disabled to protect the
+          existing configuration.
+        </Card>
+      ) : (
       <div className="mt-6 space-y-6">
         {/* Academy Information */}
         <Card className="p-6">
@@ -63,8 +111,8 @@ export default function SettingsPage() {
               </label>
               <input
                 type="text"
-                value={academyName}
-                onChange={(e) => setAcademyName(e.target.value)}
+                value={settings.academyName}
+                onChange={(e) => updateSetting("academyName", e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -75,8 +123,8 @@ export default function SettingsPage() {
               </label>
               <input
                 type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                value={settings.phone}
+                onChange={(e) => updateSetting("phone", e.target.value)}
                 placeholder="Academy phone number"
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
@@ -88,8 +136,8 @@ export default function SettingsPage() {
               </label>
               <input
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={settings.email}
+                onChange={(e) => updateSetting("email", e.target.value)}
                 placeholder="academy@example.com"
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
@@ -101,8 +149,8 @@ export default function SettingsPage() {
               </label>
               <input
                 type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                value={settings.address}
+                onChange={(e) => updateSetting("address", e.target.value)}
                 placeholder="Academy address"
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
@@ -127,8 +175,8 @@ export default function SettingsPage() {
               </label>
 
               <select
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                value={settings.currency}
+                onChange={(e) => updateSetting("currency", e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="INR">INR (₹)</option>
@@ -144,8 +192,8 @@ export default function SettingsPage() {
 
               <input
                 type="text"
-                value={academicYear}
-                onChange={(e) => setAcademicYear(e.target.value)}
+                value={settings.academicYear}
+                onChange={(e) => updateSetting("academicYear", e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -158,8 +206,8 @@ export default function SettingsPage() {
               <input
                 type="number"
                 min="0"
-                value={defaultFee}
-                onChange={(e) => setDefaultFee(e.target.value)}
+                value={settings.defaultFee}
+                onChange={(e) => updateSetting("defaultFee", e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -197,8 +245,10 @@ export default function SettingsPage() {
 
               <input
                 type="checkbox"
-                checked={feeReminders}
-                onChange={(e) => setFeeReminders(e.target.checked)}
+                checked={settings.feeReminders}
+                onChange={(e) =>
+                  updateSetting("feeReminders", e.target.checked)
+                }
                 className="h-4 w-4"
               />
             </label>
@@ -215,9 +265,9 @@ export default function SettingsPage() {
 
               <input
                 type="checkbox"
-                checked={attendanceReminders}
+                checked={settings.attendanceReminders}
                 onChange={(e) =>
-                  setAttendanceReminders(e.target.checked)
+                  updateSetting("attendanceReminders", e.target.checked)
                 }
                 className="h-4 w-4"
               />
@@ -225,41 +275,18 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        {/* Data */}
-        <Card className="p-6">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-slate-100 p-2">
-              <Database className="h-5 w-5 text-slate-700" />
-            </div>
-
-            <div className="flex-1">
-              <h2 className="text-base font-semibold text-slate-900">
-                Data
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Manage demo and application data.
-              </p>
-
-              <Button
-                variant="outline"
-                className="mt-4"
-                onClick={handleReset}
-              >
-                Reset Demo Data
-              </Button>
-            </div>
-          </div>
-        </Card>
-
         {/* Save */}
         <div className="flex justify-end">
-          <Button onClick={handleSave}>
+          <Button
+            onClick={() => void handleSave()}
+            disabled={isSaving || !hasLoaded}
+          >
             <Save className="h-4 w-4" />
-            Save Settings
+            {isSaving ? "Saving..." : "Save Settings"}
           </Button>
         </div>
       </div>
+      )}
     </div>
   );
 }

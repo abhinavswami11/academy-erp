@@ -7,9 +7,10 @@ import StudentFilters from "../components/StudentFilters";
 import StudentForm from "../components/StudentForm";
 import StudentTable from "../components/StudentTable";
 import {
+  archiveStudent,
   createStudent,
-  deleteStudent,
   getStudents,
+  updateStudent,
 } from "../services/student.service";
 
 import type {
@@ -23,6 +24,7 @@ function filterStudents(
   students: Student[],
   search: string,
   statusFilter: StatusFilter,
+  archiveFilter: "current" | "archived",
   hostelFilter: HostelFilter,
 ): Student[] {
   const query = search.trim().toLowerCase();
@@ -38,12 +40,22 @@ function filterStudents(
     const matchesStatus =
       statusFilter === "all" || student.status === statusFilter;
 
+    const matchesArchive =
+      archiveFilter === "archived"
+        ? student.isArchived === true
+        : student.isArchived !== true;
+
     const matchesHostel =
       hostelFilter === "all" ||
       (hostelFilter === "hostel" && student.hostelResident) ||
       (hostelFilter === "non-hostel" && !student.hostelResident);
 
-    return matchesSearch && matchesStatus && matchesHostel;
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesArchive &&
+      matchesHostel
+    );
   });
 }
 
@@ -55,10 +67,14 @@ export default function StudentsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>("all");
+  const [archiveFilter, setArchiveFilter] =
+    useState<"current" | "archived">("current");
   const [hostelFilter, setHostelFilter] =
     useState<HostelFilter>("all");
 
   const [showForm, setShowForm] = useState(false);
+  const [updatingStudentId, setUpdatingStudentId] =
+    useState<string | null>(null);
 
   const filteredStudents = useMemo(
     () =>
@@ -66,9 +82,10 @@ export default function StudentsPage() {
         students,
         search,
         statusFilter,
+        archiveFilter,
         hostelFilter,
       ),
-    [students, search, statusFilter, hostelFilter],
+    [students, search, statusFilter, archiveFilter, hostelFilter],
   );
 
   useEffect(() => {
@@ -105,11 +122,11 @@ export default function StudentsPage() {
     }
   };
 
-  const handleDeleteStudent = async (
+  const handleArchiveStudent = async (
     student: Student,
   ) => {
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${student.fullName}? This will also remove their fees, payments, attendance, turf bookings, and hostel allocation.`,
+      `Archive ${student.fullName}? Their student profile will be hidden from current lists, but their fees, payments, attendance, bookings, and other history will be kept.`,
     );
 
     if (!confirmed) {
@@ -117,21 +134,74 @@ export default function StudentsPage() {
     }
 
     try {
-      await deleteStudent(student.id);
+      await archiveStudent(student.id, true);
       setStudents((current) =>
-        current.filter(
-          (item) =>
-            item.id !== student.id,
+        current.map((item) =>
+          item.id === student.id
+            ? { ...item, isArchived: true }
+            : item,
         ),
       );
     } catch (err) {
       console.error(
-        "Failed to delete student:",
+        "Failed to archive student:",
         err,
       );
       window.alert(
-        "Failed to delete student.",
+        "Failed to archive student.",
       );
+    }
+  };
+
+  const handleRestoreStudent = async (
+    student: Student,
+  ) => {
+    try {
+      await archiveStudent(student.id, false);
+      setStudents((current) =>
+        current.map((item) =>
+          item.id === student.id
+            ? { ...item, isArchived: false }
+            : item,
+        ),
+      );
+    } catch (err) {
+      console.error(
+        "Failed to restore student:",
+        err,
+      );
+      window.alert("Failed to restore student.");
+    }
+  };
+
+  const handleStatusChange = async (
+    student: Student,
+    status: Student["status"],
+  ) => {
+    if (student.status === status) {
+      return;
+    }
+
+    try {
+      setUpdatingStudentId(student.id);
+      await updateStudent(student.id, { status });
+      setStudents((current) =>
+        current.map((item) =>
+          item.id === student.id
+            ? { ...item, status }
+            : item,
+        ),
+      );
+    } catch (err) {
+      console.error(
+        "Failed to update student status:",
+        err,
+      );
+      window.alert(
+        "Failed to update student status.",
+      );
+    } finally {
+      setUpdatingStudentId(null);
     }
   };
 
@@ -174,16 +244,21 @@ export default function StudentsPage() {
             <StudentFilters
               search={search}
               statusFilter={statusFilter}
+              archiveFilter={archiveFilter}
               hostelFilter={hostelFilter}
               onSearchChange={setSearch}
               onStatusFilterChange={setStatusFilter}
+              onArchiveFilterChange={setArchiveFilter}
               onHostelFilterChange={setHostelFilter}
             />
           </div>
 
           <StudentTable
             students={filteredStudents}
-            onDelete={handleDeleteStudent}
+            onArchive={handleArchiveStudent}
+            onRestore={handleRestoreStudent}
+            onStatusChange={handleStatusChange}
+            updatingStudentId={updatingStudentId}
           />
         </>
       )}

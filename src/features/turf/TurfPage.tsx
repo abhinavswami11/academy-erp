@@ -52,8 +52,6 @@ export default function TurfPage() {
 
   async function loadBookings() {
     try {
-      setIsLoading(true);
-
       const data =
         await getBookings();
 
@@ -73,7 +71,32 @@ export default function TurfPage() {
   }
 
   useEffect(() => {
-    void loadBookings();
+    let isMounted = true;
+
+    getBookings()
+      .then((data) => {
+        if (isMounted) {
+          setBookings(data);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(
+          "Failed to load turf bookings:",
+          error,
+        );
+        window.alert(
+          "Failed to load turf bookings.",
+        );
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const filteredBookings =

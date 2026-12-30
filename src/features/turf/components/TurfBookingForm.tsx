@@ -154,7 +154,9 @@ export default function TurfBookingForm({
 
               {students
                 .filter(
-                  (student) => student.status === "active",
+                  (student) =>
+                    student.status === "active" &&
+                    student.isArchived !== true,
                 )
                 .map((student) => (
                   <option

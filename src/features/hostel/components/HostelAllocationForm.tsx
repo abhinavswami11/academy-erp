@@ -8,7 +8,9 @@ import type { Student } from "../../students/types/student.types";
 import type { HostelAllocation } from "../types/hostel.types";
 
 interface HostelAllocationFormProps {
-  onSubmit: (allocation: HostelAllocation) => void;
+  onSubmit: (
+    allocation: HostelAllocation,
+  ) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -118,7 +120,9 @@ export default function HostelAllocationForm({
 
               {students
                 .filter(
-                  (student) => student.status === "active",
+                  (student) =>
+                    student.status === "active" &&
+                    student.isArchived !== true,
                 )
                 .map((student) => (
                   <option

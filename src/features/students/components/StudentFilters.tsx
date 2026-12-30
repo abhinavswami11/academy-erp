@@ -1,12 +1,19 @@
 import { Search } from "lucide-react";
-import type { HostelFilter, StatusFilter } from "../types/student.types";
+import type {
+  HostelFilter,
+  StatusFilter,
+} from "../types/student.types";
 
 interface StudentFiltersProps {
   search: string;
   statusFilter: StatusFilter;
+  archiveFilter: "current" | "archived";
   hostelFilter: HostelFilter;
   onSearchChange: (value: string) => void;
   onStatusFilterChange: (value: StatusFilter) => void;
+  onArchiveFilterChange: (
+    value: "current" | "archived",
+  ) => void;
   onHostelFilterChange: (value: HostelFilter) => void;
 }
 
@@ -16,9 +23,11 @@ const selectClassName =
 export default function StudentFilters({
   search,
   statusFilter,
+  archiveFilter,
   hostelFilter,
   onSearchChange,
   onStatusFilterChange,
+  onArchiveFilterChange,
   onHostelFilterChange,
 }: StudentFiltersProps) {
   return (
@@ -46,6 +55,20 @@ export default function StudentFilters({
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
         <option value="left">Left</option>
+      </select>
+
+      <select
+        value={archiveFilter}
+        onChange={(event) =>
+          onArchiveFilterChange(
+            event.target.value as "current" | "archived",
+          )
+        }
+        className={selectClassName}
+        aria-label="Filter archived students"
+      >
+        <option value="current">Current Students</option>
+        <option value="archived">Archived Students</option>
       </select>
 
       <select

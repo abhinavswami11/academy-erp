@@ -1,5 +1,3 @@
-import { createTransaction } from "../../accounts/services/accounts.service";
-
 import {
   cancelBooking as cancelBookingRepository,
   createBooking as createBookingRepository,
@@ -49,30 +47,6 @@ export async function createBooking(
 ): Promise<TurfBooking | null> {
   const booking =
     await createBookingRepository(input);
-
-  if (!booking) {
-    return null;
-  }
-
-  if (
-    input.paymentStatus === "paid" ||
-    input.paymentStatus === "partial"
-  ) {
-    const amount =
-      input.paymentStatus === "paid"
-        ? input.amount
-        : Math.round(input.amount / 2);
-
-    await createTransaction({
-      type: "income",
-      category: "Turf",
-      description: `Turf booking — ${input.customerName}`,
-      amount,
-      date: input.date,
-      paymentMethod: input.paymentMethod,
-      notes: input.notes,
-    });
-  }
 
   return booking;
 }

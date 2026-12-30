@@ -17,6 +17,7 @@ export interface Student {
   status: StudentStatus;
   hostelResident: boolean;
   monthlyFee: number;
+  isArchived?: boolean;
 }
 
 export interface CreateStudentInput {
@@ -33,6 +34,11 @@ export interface CreateStudentInput {
   hostelResident: boolean;
   monthlyFee: number;
 }
+
+export type UpdateStudentInput = Partial<CreateStudentInput> & {
+  status?: StudentStatus;
+  isArchived?: boolean;
+};
 
 export type StatusFilter = "all" | StudentStatus;
 

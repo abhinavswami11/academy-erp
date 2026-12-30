@@ -19,7 +19,13 @@ export async function buildAttendanceForDate(
     getStudents(),
   ]);
 
-  return students.map((student) => {
+  return students
+    .filter(
+      (student) =>
+        student.status === "active" &&
+        student.isArchived !== true,
+    )
+    .map((student) => {
     const existing = savedRecords.find(
       (record) => record.studentId === student.id,
     );
@@ -34,7 +40,7 @@ export async function buildAttendanceForDate(
         status: "present" as AttendanceStatus,
       }
     );
-  });
+    });
 }
 
 export async function getAttendance(

@@ -1,4 +1,4 @@
-import { batchOptions } from "../../students/data/mockStudents";
+import { batchOptions } from "../../students/data/batches";
 
 interface AttendanceFiltersProps {
   date: string;

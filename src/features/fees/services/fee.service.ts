@@ -1,14 +1,12 @@
 import {
-  createFee as createFeeRepository,
   createPendingFee as createPendingFeeRepository,
   createMonthlyFee as createMonthlyFeeRepository,
-  createPayment as createPaymentRepository,
   getFeeById as getFeeByIdRepository,
   getFees as getFeesRepository,
   getFeesByStudentId as getFeesByStudentIdRepository,
   getPayments as getPaymentsRepository,
   getPaymentsByFeeId as getPaymentsByFeeIdRepository,
-  updateFee as updateFeeRepository,
+  recordFeePayment as recordFeePaymentRepository,
 } from "../../../repositories/fee.repository";
 import type {
   FeePayment,
@@ -49,12 +47,6 @@ export async function getPayments(): Promise<
   return getPaymentsRepository();
 }
 
-export async function createFee(
-  fee: Omit<FeeRecord, "id">,
-): Promise<FeeRecord> {
-  return createFeeRepository(fee);
-}
-
 export async function createPendingFee(
   fee: Omit<FeeRecord, "id">,
 ): Promise<FeeRecord> {
@@ -80,18 +72,6 @@ export async function createMonthlyFee(
   );
 }
 
-export async function updateFee(
-  feeId: string,
-  data: Partial<
-    Omit<FeeRecord, "id">
-  >,
-): Promise<void> {
-  return updateFeeRepository(
-    feeId,
-    data,
-  );
-}
-
 export async function recordPayment(
   fee: FeeRecord,
   amount: number,
@@ -99,48 +79,22 @@ export async function recordPayment(
   paymentMethod: FeePayment["paymentMethod"],
   notes: string,
 ): Promise<FeePayment> {
-  const newAmountPaid =
-    fee.amountPaid + amount;
-
-  let status: FeeRecord["status"];
-
-  if (
-    newAmountPaid >= fee.amountDue
-  ) {
-    status = "paid";
-  } else if (newAmountPaid > 0) {
-    status = "partial";
-  } else {
-    status = "pending";
-  }
-
-  const payment =
-    await createPaymentRepository({
-      feeId: fee.id,
-      studentId: fee.studentId,
-      amount,
-      paymentDate,
-      paymentMethod,
-      notes,
-    });
-
-  await updateFeeRepository(
+  return recordFeePaymentRepository(
     fee.id,
-    {
-      amountPaid: newAmountPaid,
-      status,
-    },
+    amount,
+    paymentDate,
+    paymentMethod,
+    notes,
   );
-
-  return payment;
 }
 
-export async function ensureCurrentMonthFees(
+export async function generateMonthlyFees(
   students: Array<{
     id: string;
     fullName: string;
     monthlyFee: number;
     status: string;
+    isArchived?: boolean;
   }>,
 ): Promise<FeeRecord[]> {
   const today = new Date();
@@ -176,38 +130,25 @@ export async function ensureCurrentMonthFees(
   const activeStudents =
     students.filter(
       (student) =>
-        student.status === "active",
+        student.status === "active" &&
+        student.isArchived !== true,
     );
 
-  const missingStudents =
-    activeStudents.filter(
-      (student) =>
-        !existingStudentIds.has(
-          student.id,
-        ),
-    );
+  const missingStudents = activeStudents.filter(
+    (student) => !existingStudentIds.has(student.id),
+  );
 
-  if (
-    missingStudents.length === 0
-  ) {
-    return getFeesRepository();
-  }
-
-  const newFees =
-    await Promise.all(
-      missingStudents.map(
-        (student) =>
-          createMonthlyFeeRepository(
-            student.id,
-            student.fullName,
-            student.monthlyFee,
-            month,
-            year,
-          ),
+  await Promise.all(
+    missingStudents.map((student) =>
+      createMonthlyFeeRepository(
+        student.id,
+        student.fullName,
+        student.monthlyFee,
+        month,
+        year,
       ),
-    );
-
-  await Promise.all(newFees);
+    ),
+  );
 
   return getFeesRepository();
 }

@@ -5,12 +5,14 @@ import type { HostelAllocation } from "../types/hostel.types";
 
 interface HostelTableProps {
   allocations: HostelAllocation[];
-  onVacate: (id: string) => void;
+  onVacate: (id: string) => void | Promise<void>;
+  isSaving: boolean;
 }
 
 export default function HostelTable({
   allocations,
   onVacate,
+  isSaving,
 }: HostelTableProps) {
   if (allocations.length === 0) {
     return (
@@ -100,6 +102,7 @@ export default function HostelTable({
                     <Button
                       variant="ghost"
                       className="min-h-9 px-2 py-1 text-red-600 hover:bg-red-50"
+                      disabled={isSaving}
                       onClick={() =>
                         onVacate(
                           allocation.id,

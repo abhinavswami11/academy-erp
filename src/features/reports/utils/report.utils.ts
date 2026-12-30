@@ -33,28 +33,31 @@ export interface AttendanceStats {
 export function calculateStudentStats(
   students: Student[],
 ): StudentStats {
+  const currentStudents = students.filter(
+    (student) => student.isArchived !== true,
+  );
   const byBatch: Record<string, number> = {};
 
-  students.forEach((student) => {
+  currentStudents.forEach((student) => {
     byBatch[student.batch] =
       (byBatch[student.batch] ?? 0) + 1;
   });
 
   return {
-    total: students.length,
-    active: students.filter(
+    total: currentStudents.length,
+    active: currentStudents.filter(
       (student) => student.status === "active",
     ).length,
-    inactive: students.filter(
+    inactive: currentStudents.filter(
       (student) => student.status === "inactive",
     ).length,
-    left: students.filter(
+    left: currentStudents.filter(
       (student) => student.status === "left",
     ).length,
-    hostel: students.filter(
+    hostel: currentStudents.filter(
       (student) => student.hostelResident,
     ).length,
-    nonHostel: students.filter(
+    nonHostel: currentStudents.filter(
       (student) => !student.hostelResident,
     ).length,
     byBatch,

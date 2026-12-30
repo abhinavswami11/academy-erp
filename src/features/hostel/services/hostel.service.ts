@@ -1,48 +1,28 @@
-import { mockHostelAllocations } from "../data/mockHostel";
+import {
+  allocateStudent as allocateStudentRepository,
+  getAllocations as getAllocationsRepository,
+  vacateStudent as vacateStudentRepository,
+} from "../../../repositories/hostel.repository";
 import type { HostelAllocation } from "../types/hostel.types";
-
-let allocations: HostelAllocation[] = [
-  ...mockHostelAllocations,
-];
 
 export const TOTAL_BEDS = 40;
 
-export function getAllocations(): HostelAllocation[] {
-  return [...allocations];
+export async function getAllocations(): Promise<
+  HostelAllocation[]
+> {
+  return getAllocationsRepository();
 }
-export function allocateStudent(
+
+export async function allocateStudent(
   allocation: HostelAllocation,
-): HostelAllocation {
-  allocations = [
-    allocation,
-    ...allocations.filter(
-      (item) => item.studentId !== allocation.studentId,
-    ),
-  ];
-
-  return allocation;
+): Promise<HostelAllocation> {
+  return allocateStudentRepository(allocation);
 }
 
-export function vacateStudent(
+export async function vacateStudent(
   allocationId: string,
-): void {
-  allocations = allocations.map((allocation) =>
-    allocation.id === allocationId
-      ? {
-          ...allocation,
-          status: "vacated",
-        }
-      : allocation,
-  );
-}
-
-export function removeStudentAllocation(
-  studentId: string,
-): void {
-  allocations = allocations.filter(
-    (allocation) =>
-      allocation.studentId !== studentId,
-  );
+): Promise<boolean> {
+  return vacateStudentRepository(allocationId);
 }
 
 // export function getOccupiedBeds(): number {

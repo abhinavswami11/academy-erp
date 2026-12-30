@@ -1,18 +1,16 @@
 import {
   createStudent as createStudentRepository,
-  deleteStudent as deleteStudentRepository,
   getStudentById as getStudentByIdRepository,
   getStudents as getStudentsRepository,
   updateStudent as updateStudentRepository,
 } from "../../../repositories/student.repository";
 
-import {
-  removeStudentAllocation,
-} from "../../hostel/services/hostel.service";
+
 
 import type {
   CreateStudentInput,
   Student,
+  UpdateStudentInput,
 } from "../../students/types/student.types";
 
 export async function getStudents(): Promise<Student[]> {
@@ -33,14 +31,16 @@ export async function createStudent(
 
 export async function updateStudent(
   id: string,
-  data: Partial<CreateStudentInput>,
+  data: UpdateStudentInput,
 ): Promise<void> {
   await updateStudentRepository(id, data);
 }
 
-export async function deleteStudent(
+export async function archiveStudent(
   id: string,
+  archived: boolean,
 ): Promise<void> {
-  await deleteStudentRepository(id);
-  removeStudentAllocation(id);
+  await updateStudentRepository(id, {
+    isArchived: archived,
+  });
 }

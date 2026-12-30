@@ -26,6 +26,8 @@ export interface Transaction {
   date: string;
   paymentMethod: PaymentMethod;
   notes: string;
+  feePaymentId?: string;
+  turfBookingId?: string;
 }
 
 export interface CreateTransactionInput {

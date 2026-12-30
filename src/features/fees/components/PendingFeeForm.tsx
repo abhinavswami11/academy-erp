@@ -122,7 +122,8 @@ export default function PendingFeeForm({
               {students
                 .filter(
                   (student) =>
-                    student.status === "active",
+                    student.status === "active" &&
+                    student.isArchived !== true,
                 )
                 .map((student) => (
                   <option

@@ -5,8 +5,7 @@ import {
     getDoc,
     getDocs,
     query,
-    setDoc,
-    updateDoc,
+    runTransaction,
     where,
   } from "firebase/firestore";
   
@@ -89,29 +88,6 @@ import {
     } as FeeRecord;
   }
   
-  export async function createFee(
-    fee: Omit<FeeRecord, "id">,
-  ): Promise<FeeRecord> {
-    const feeId = getMonthlyFeeId(
-      fee.studentId,
-      fee.month,
-      fee.year,
-    );
-  
-    const feeRef = doc(
-      db,
-      "fees",
-      feeId,
-    );
-  
-    await setDoc(feeRef, fee);
-  
-    return {
-      id: feeId,
-      ...fee,
-    };
-  }
-
   export async function createPendingFee(
     fee: Omit<FeeRecord, "id">,
   ): Promise<FeeRecord> {
@@ -146,16 +122,6 @@ import {
       feeId,
     );
   
-    const existingFee =
-      await getDoc(feeRef);
-  
-    if (existingFee.exists()) {
-      return {
-        id: existingFee.id,
-        ...existingFee.data(),
-      } as FeeRecord;
-    }
-  
     const fee: Omit<FeeRecord, "id"> = {
       studentId,
       studentName,
@@ -167,30 +133,23 @@ import {
       source: "monthly",
     };
   
-    await setDoc(feeRef, fee);
-  
-    return {
-      id: feeId,
-      ...fee,
-    };
-  }
-  
-  export async function updateFee(
-    feeId: string,
-    data: Partial<
-      Omit<FeeRecord, "id">
-    >,
-  ): Promise<void> {
-    const feeRef = doc(
-      db,
-      "fees",
-      feeId,
-    );
-  
-    await updateDoc(
-      feeRef,
-      data,
-    );
+    return runTransaction(db, async (transaction) => {
+      const existingFee = await transaction.get(feeRef);
+
+      if (existingFee.exists()) {
+        return {
+          id: existingFee.id,
+          ...existingFee.data(),
+        } as FeeRecord;
+      }
+
+      transaction.set(feeRef, fee);
+
+      return {
+        id: feeId,
+        ...fee,
+      };
+    });
   }
   
   export async function getPaymentsByFeeId(
@@ -213,19 +172,81 @@ import {
     ) as FeePayment[];
   }
   
-  export async function createPayment(
-    payment: Omit<FeePayment, "id">,
+  export async function recordFeePayment(
+    feeId: string,
+    amount: number,
+    paymentDate: string,
+    paymentMethod: FeePayment["paymentMethod"],
+    notes: string,
   ): Promise<FeePayment> {
-    const paymentRef =
-      await addDoc(
-        paymentsCollection,
-        payment,
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("Payment amount must be greater than zero.");
+    }
+
+    const feeRef = doc(db, "fees", feeId);
+    const paymentRef = doc(paymentsCollection);
+    const transactionRef = doc(
+      db,
+      "transactions",
+      paymentRef.id,
+    );
+
+    return runTransaction(db, async (transaction) => {
+      const feeSnapshot = await transaction.get(feeRef);
+
+      if (!feeSnapshot.exists()) {
+        throw new Error("Fee record was not found.");
+      }
+
+      const fee = feeSnapshot.data() as Omit<FeeRecord, "id">;
+      const outstanding = Math.max(
+        fee.amountDue - fee.amountPaid,
+        0,
       );
-  
-    return {
-      id: paymentRef.id,
-      ...payment,
-    };
+
+      if (amount > outstanding) {
+        throw new Error(
+          "Payment exceeds the remaining fee balance.",
+        );
+      }
+
+      const amountPaid = fee.amountPaid + amount;
+      const status: FeeRecord["status"] =
+        amountPaid >= fee.amountDue
+          ? "paid"
+          : "partial";
+
+      const payment: Omit<FeePayment, "id"> = {
+        feeId,
+        studentId: fee.studentId,
+        amount,
+        paymentDate,
+        paymentMethod,
+        notes,
+      };
+
+      transaction.update(feeRef, {
+        amountPaid,
+        status,
+      });
+      transaction.set(paymentRef, payment);
+      transaction.set(transactionRef, {
+        type: "income",
+        category: "Student Fees",
+        description: `Fee payment — ${fee.studentName}`,
+        amount,
+        date: paymentDate,
+        paymentMethod,
+        notes,
+        feeId,
+        feePaymentId: paymentRef.id,
+      });
+
+      return {
+        id: paymentRef.id,
+        ...payment,
+      };
+    });
   }
   
   export async function getPayments(): Promise<

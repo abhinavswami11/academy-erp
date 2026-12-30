@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import Button from "../../../components/ui/Button";
-import { batchOptions } from "../data/mockStudents";
+import { batchOptions } from "../data/batches";
 import type { CreateStudentInput, StudentGender } from "../types/student.types";
 
 interface StudentFormProps {

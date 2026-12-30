@@ -145,7 +145,8 @@ export default function DashboardPage() {
           students
             .filter(
               (student) =>
-                student.status === "active",
+                student.status === "active" &&
+                student.isArchived !== true,
             )
             .map(
               (student) =>
@@ -227,7 +228,10 @@ export default function DashboardPage() {
 
         setStats({
           studentCount:
-            students.length,
+            students.filter(
+              (student) =>
+                student.isArchived !== true,
+            ).length,
 
           batchCount:
             batches.size,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type {
   FeePayment,
@@ -28,14 +28,10 @@ export default function CollectPaymentForm({
       )
     : 0;
 
-  const [amount, setAmount] = useState(0);
+  const [amount, setAmount] = useState(balance);
   const [method, setMethod] =
     useState<PaymentMethod>("Cash");
   const [notes, setNotes] = useState("");
-
-  useEffect(() => {
-    setAmount(balance);
-  }, [balance, selectedFee?.id]);
 
   const handleFeeChange = (
     event: React.ChangeEvent<HTMLSelectElement>
@@ -46,6 +42,12 @@ export default function CollectPaymentForm({
 
     if (fee) {
       onFeeChange(fee);
+      setAmount(
+        Math.max(
+          fee.amountDue - fee.amountPaid,
+          0,
+        ),
+      );
     }
   };
 
